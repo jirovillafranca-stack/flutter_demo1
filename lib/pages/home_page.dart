@@ -1,6 +1,14 @@
 // Import Flutter's material design library
 import 'package:flutter/material.dart';
 
+
+//CART MODEL
+class CartItem {
+  final String name;
+  final String price;
+  CartItem({required this.name, required this.price});
+}
+
 //Landing Page
 class LandingPage extends StatefulWidget {
   @override
@@ -9,11 +17,19 @@ class LandingPage extends StatefulWidget {
 }
 class _LandingPageState extends State<LandingPage>{
     int _selectedIndex = 0;
-    final List<Widget> _pages = [
-      HomePage(),
-      OrderPage(),
-      ProfilePage(),
-    ];
+
+    //Cart State
+    List<CartItem> cartItems = [];
+    void addToCart(String name, String price){
+      setState((){
+        cartItems.add(CartItem(name: name, price: price));
+      });
+    }
+    // final List<Widget> _pages = [
+    //   HomePage(),
+    //   OrderPage(),
+    //   ProfilePage(),
+    // ];
   @override
   Widget build(BuildContext context){
     return Scaffold(
@@ -21,8 +37,28 @@ class _LandingPageState extends State<LandingPage>{
         title: Text("My First Mobile App"),
         backgroundColor: Colors.indigo,
         centerTitle: true,
+        actions: [
+          Padding(
+            padding:EdgeInsets.all(12),
+            child:Center(
+              child:Text(
+                "Cart:${cartItems.length}",
+                style:TextStyle(fontSize: 16),
+              )
+            )
+          )
+        ],
       ),
-      body: _pages [_selectedIndex],
+
+      //body: _pages [_selectedIndex],
+      body:IndexedStack(
+        index:_selectedIndex,
+        children: [
+          HomePage(onAddToCart:addToCart),
+          OrderPage(cartItems: cartItems),
+          ProfilePage(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         //HighLight Navigation icon
         currentIndex: _selectedIndex,
@@ -185,68 +221,91 @@ class ProfilePage extends StatelessWidget {
 }
 
 
-//HOME PAGE
+// HOME PAGE
 class HomePage extends StatelessWidget {
+  final Function(String, String) onAddToCart;
+
+  HomePage({required this.onAddToCart});
+
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Colors.indigo,
-              Colors.lightBlueAccent
-            ],
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.indigo,
+            Colors.lightBlueAccent,
+          ],
         ),
       ),
-
-      // List of Menu
       child: ListView(
         padding: EdgeInsets.all(16),
         children: [
-          _itemCard("Buger", "120"),
-          _itemCard("Pizza", "50"),
-          _itemCard("Pares", "100"),
-          _itemCard("Fries", "40"),
-          _itemCard("Shawarma", "10"),
+          _itemCard(context, "Burger", "120"),
+          _itemCard(context, "Pizza", "50"),
+          _itemCard(context, "Pares", "100"),
+          _itemCard(context, "Fries", "40"),
+          _itemCard(context, "Shawarma", "10"),
         ],
       ),
     );
   }
-}
-//Create widget for itemCard
-Widget _itemCard(String name, String price){
-  return Card(
-    shape:RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    ),
 
-    margin: EdgeInsets.only(bottom: 12),
-    child: ListTile(
-      title:Text(
-        name,
-        style: TextStyle(fontWeight: FontWeight.bold),
+  //  MOVE ITEM CARD INSIDE THE CLASS
+  Widget _itemCard(BuildContext context, String name, String price) {
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
       ),
-
-      subtitle: Text(price),
-      trailing: ElevatedButton(
-        onPressed: (){},
-        child: Text("Order"),
+      margin: EdgeInsets.only(bottom: 12),
+      child: ListTile(
+        title: Text(
+          name,
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(price),
+        trailing: ElevatedButton(
+          onPressed: () {
+            onAddToCart(name, price); //
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text("$name added to cart"),
+                duration: Duration(seconds: 1),
+              ),
+            );
+          },
+          child: Text("Order"),
+        ),
       ),
-    )
-
-  );
+    );
+  }
 }
 
 // ORDER PAGE
 class OrderPage extends StatelessWidget {
+  final List<CartItem> cartItems;
+  OrderPage({required this.cartItems});
   @override
-  Widget build(BuildContext context){
-    return Center(
-      child: Text("Your Order will display here",
-      style: TextStyle(fontSize:  18),
-      ),
+  Widget build(BuildContext context) {
+    if (cartItems.isEmpty) {
+      return Center(
+        child: Text(
+          "No Order yet",
+          style: TextStyle(fontSize: 18),
+        ),
+      );
+    }
+    return ListView.builder(itemCount:cartItems.length,
+    itemBuilder:(context,index){
+      return ListTile(
+        leading: Icon(Icons.fastfood),
+      title:Text(cartItems[index].name),
+        subtitle: Text(cartItems[index].price),
+      );
+
+  },
     );
   }
 }
