@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'home_page.dart'; // Make sure this path matches your project
-import 'login_page.dart';      // Make sure this path matches your project
+import 'login_page.dart'; // Make sure this path matches your project
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 
 class SignUpPage extends StatefulWidget {
   @override
@@ -103,7 +105,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
                   SizedBox(height: 25),
 
-                  // SIGN UP BUTTON
+                  // ===== SIGN UP BUTTON =====
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.indigo,
@@ -113,20 +115,65 @@ class _SignUpPageState extends State<SignUpPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: () {
+                    onPressed: () async {
                       if (_formKey.currentState!.validate()) {
-                        // All validations passed
+                        try {
+                          var url = Uri.parse(
+                            "http://127.0.0.1:8000/api/register",
+                          ); // Android emulator
+
+                          var response = await http.post(
+                            url,
+                            headers: {"Content-Type": "application/json"},
+                            body: jsonEncode({
+                              "first_name": firstNameController.text,
+                              "last_name": lastNameController.text,
+                              "contact": contactController.text,
+                              "username": usernameController.text,
+                              "password": passwordController.text,
+                            }),
+                          );
+
+                          var data = jsonDecode(response.body);
+                          print(response.body); // Debug
+
+                          if (response.statusCode == 200 &&
+                              data['status'] == true) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  "Signup Successful! Please login.",
+                                ),
+                              ),
+                            );
+
+                            // 🔹 Redirect to Login Page
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(
-                              builder: (context) => LandingPage()),
+                                builder: (context) => LoginPage(),
+                              ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  data['message'] ?? "Signup Failed",
+                                ),
+                              ),
                         );
+                          }
+                        } catch (e) {
+                          ScaffoldMessenger.of(
+                            context,
+                          ).showSnackBar(SnackBar(content: Text("Error: $e")));
+                        }
                       } else {
-                        // Show error snackbar
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content:
-                            Text("Please fix the errors in red before submitting"),
+                            content: Text(
+                              "Please fix the errors in red before submitting",
+                            ),
                             backgroundColor: Colors.red,
                           ),
                         );
